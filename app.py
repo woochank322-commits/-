@@ -383,25 +383,40 @@ def format_my_ranking(user_id: str | None, fallback_name: str) -> str:
             f"🌹 [{day}] 내 랭킹\n"
             f"• 닉네임: {fallback_name}\n"
             f"• 오늘 마딧수: 0마디\n"
-            f"• 현재 순위: 기록 없음"
+            f"• 현재 순위: 기록 없음\n"
+            f"• 바로 윗순위: 정보 없음"
         )
 
     for idx, (uid, info) in enumerate(sorted_items, start=1):
         if uid == user_id:
             name = info.get("name") or fallback_name
             madit = int(info.get("madit", 0))
+
+            if idx == 1:
+                above_line = "• 바로 윗순위: 없음 (현재 1위!)"
+            else:
+                _, above_info = sorted_items[idx - 2]
+                above_name = above_info.get("name") or "멤버"
+                above_madit = int(above_info.get("madit", 0))
+                diff_madit = max(0, above_madit - madit)
+                above_line = (
+                    f"• 바로 윗순위: {above_name} ({above_madit}마디 · {diff_madit}마디 차이)"
+                )
+
             return (
                 f"🌹 [{day}] 내 랭킹\n"
                 f"• 닉네임: {name}\n"
                 f"• 오늘 마딧수: {madit}마디\n"
-                f"• 현재 순위: {idx}위 / {len(sorted_items)}명"
+                f"• 현재 순위: {idx}위 / {len(sorted_items)}명\n"
+                f"{above_line}"
             )
 
     return (
         f"🌹 [{day}] 내 랭킹\n"
         f"• 닉네임: {fallback_name}\n"
         f"• 오늘 마딧수: 0마디\n"
-        f"• 현재 순위: 기록 없음"
+        f"• 현재 순위: 기록 없음\n"
+        f"• 바로 윗순위: 정보 없음"
     )
 
 
