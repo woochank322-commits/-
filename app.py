@@ -77,6 +77,19 @@ WELCOME_MSG = (
     "즐거운 방 활동 되세요! 🙇‍♂️🔥"
 )
 
+HWANCHU_MSG = (
+    "🌸신입들을 위한 환츄/환찌👹\n\n"
+    "1. 신입분의 고추나 가슴 사진을 올리기!\n"
+    "2. 오전 7시~오후 10시 한정 ㅁㄴ 치기\n"
+    "(ㅁㄴ 안하면 지목 못하니까 주의❌)\n"
+    "3. 올렸던 사진을 ‘보내기 취소’\n"
+    "4. 그 후 보고싶은 사람을 선택!\n"
+    "5. 지목당한 사람은 똑같이 사진을 오픈\n"
+    "(지목 거부 시 경고 1회🐉)\n\n"
+    "👺릴레이 아닙니다.\n"
+    "🐲신입분들에 한정됩니다."
+)
+
 state_lock = threading.Lock()
 last_counted_at: dict[str, float] = {}
 store_cache: dict[str, dict] = {}
@@ -543,6 +556,10 @@ def handle_message(event):
 
     user_text = (getattr(event.message, "text", None) or "").strip()
     cmd = normalize_command(user_text)
+
+    if cmd in ("ㅎㅉ", "ㅎㅊ"):
+        reply_text(event.reply_token, HWANCHU_MSG)
+        return
 
     if is_chat_room:
         if cmd in ("/랭킹", "/전체랭킹"):
