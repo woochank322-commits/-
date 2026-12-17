@@ -524,44 +524,46 @@ def handle_message(event):
     user_id = getattr(source, "user_id", None)
     group_id = getattr(source, "group_id", None)
     room_id = getattr(source, "room_id", None)
+    is_chat_room = bool(group_id or room_id)
 
     user_text = (getattr(event.message, "text", None) or "").strip()
     cmd = normalize_command(user_text)
 
-    if cmd in ("/랭킹", "/전체랭킹"):
-        reply_text(event.reply_token, format_all_ranking())
-        return
+    if is_chat_room:
+        if cmd in ("/랭킹", "/전체랭킹"):
+            reply_text(event.reply_token, format_all_ranking())
+            return
 
-    if cmd == "/내랭킹":
+        if cmd == "/내랭킹":
+            name = get_display_name(event)
+            reply_text(event.reply_token, format_my_ranking(user_id, name))
+            return
+
+        if not user_id:
+            return
+
         name = get_display_name(event)
-        reply_text(event.reply_token, format_my_ranking(user_id, name))
-        return
+        upsert_member(user_id, name)
 
-    if not (group_id or room_id) or not user_id:
-        return
+        gained_madit = calculate_message_madit(user_text)
+        if gained_madit > 0:
+            now_ts = time.monotonic()
+            with state_lock:
+                prev_ts = last_counted_at.get(user_id, 0.0)
+                if MIN_SPEECH_INTERVAL_SEC > 0 and (now_ts - prev_ts) < MIN_SPEECH_INTERVAL_SEC:
+                    logger.info("[SPEECH] rate-limited user_id=%s text=%r", user_id, user_text)
+                    return
+                last_counted_at[user_id] = now_ts
 
-    name = get_display_name(event)
-    upsert_member(user_id, name)
-
-    gained_madit = calculate_message_madit(user_text)
-    if gained_madit > 0:
-        now_ts = time.monotonic()
-        with state_lock:
-            prev_ts = last_counted_at.get(user_id, 0.0)
-            if MIN_SPEECH_INTERVAL_SEC > 0 and (now_ts - prev_ts) < MIN_SPEECH_INTERVAL_SEC:
-                logger.info("[SPEECH] rate-limited user_id=%s text=%r", user_id, user_text)
-                return
-            last_counted_at[user_id] = now_ts
-
-        total = add_speech_count(user_id, name, gained_madit)
-        logger.info(
-            "[SPEECH] counted user_id=%s name=%s +%d (total=%d) text=%r",
-            user_id,
-            name,
-            gained_madit,
-            total,
-            user_text,
-        )
+            total = add_speech_count(user_id, name, gained_madit)
+            logger.info(
+                "[SPEECH] counted user_id=%s name=%s +%d (total=%d) text=%r",
+                user_id,
+                name,
+                gained_madit,
+                total,
+                user_text,
+            )
 
 
 if __name__ == "__main__":
